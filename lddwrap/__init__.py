@@ -308,22 +308,7 @@ def _update_unused(dependencies: List[Dependency],
 # pylint: enable=line-too-long
 def _sort_dependencies_in_place(deps: List[Dependency], sort_by: str) -> None:
     """Order the dependencies by the given ``sort_by`` attribute."""
-    if len(deps) < 2:
-        return
-
-    def compute_key(dep: Dependency) -> str:
-        """Produce key for the sort."""
-        assert hasattr(dep, sort_by)
-        key = getattr(dep, sort_by)
-
-        assert key is None or isinstance(key, (bool, str, pathlib.Path))
-
-        if key is None:
-            return ''
-
-        return str(key)
-
-    deps.sort(key=compute_key)
+    deps.sort(key=lambda dep: getattr(dep, sort_by))
 
 
 def _output_verbose(deps: List[Dependency], stream: TextIO) -> None:
