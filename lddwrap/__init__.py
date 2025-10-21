@@ -53,17 +53,13 @@ class Dependency:
         lambda self: all(hasattr(self, col) for col in DEPENDENCY_ATTRIBUTES),
         "All expected attributes are present so that "
         "lists of dependencies can be sorted dynamically")
-    def __init__(self,
-                 found: bool,
-                 soname: Optional[str] = None,
-                 path: Optional[pathlib.Path] = None,
-                 mem_address: Optional[str] = None,
-                 unused: Optional[bool] = None) -> None:
+    def __init__(self, found: bool, soname: Optional[str]=None, path: Optional[
+        pathlib.Path]=None, mem_address: Optional[str]=None, unused: Optional[
+        bool]=None) ->None:
         """Initialize the dependency with the given values."""
-        # pylint: disable= too-many-arguments
+        self.found = found
         self.soname = soname
         self.path = path
-        self.found = found
         self.mem_address = mem_address
         self.unused = unused
 
