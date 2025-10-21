@@ -181,9 +181,8 @@ def _parse_line(line: str) -> Optional[Dependency]:
 
 
 @icontract.require(lambda path: path.is_file())
-def list_dependencies(path: pathlib.Path,
-                      unused: bool = False,
-                      env: Optional[Dict[str, str]] = None) -> List[Dependency]:
+def list_dependencies(path: pathlib.Path, unused: bool=False, env: Optional
+    [Dict[str, str]]=None) ->List[Dependency]:
     """
     Retrieve a list of dependencies of the given binary.
 
@@ -202,43 +201,58 @@ def list_dependencies(path: pathlib.Path,
         Otherwise specified env is used.
     :return: list of dependencies
     """
-    # We need to use /usr/bin/env since Popen ignores the PATH,
-    # see https://stackoverflow.com/questions/5658622
-    proc = subprocess.Popen(
-        ["/usr/bin/env", "ldd", path.as_posix()],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        universal_newlines=True,
-        env=env)
+    # Build the ldd command
+    cmd = ['ldd', str(path)]
+    
+    # Execute ldd command
+    try:
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            check=True,
+            env=env
+        )
+        cmd_out = result.stdout
+    except subprocess.CalledProcessError as e:
+        # ldd can fail for various reasons (e.g., not a dynamic executable)
+        cmd_out = e.stdout if e.stdout else ""
+    
+    dependencies = []  # type: List[Dependency]
 
-    out, err = proc.communicate()
-    if proc.returncode != 0:
-        raise RuntimeError(
-            "Failed to ldd external libraries of {} with code {}:\nout:\n{}\n\n"
-            "err:\n{}".format(path, proc.returncode, out, err))
+    lines = [line.strip() for line in cmd_out.split('\n') if line.strip() != '']
 
-    dependencies = _cmd_output_parser(cmd_out=out)  # type: List[Dependency]
+    if len(lines) == 0:
+        return []
 
+    # This is a special case of a static library. The first line refers
+    # to the library and the second line indicates that the library
+    # was statically linked.
+    if len(lines) == 2 and lines[1] == 'statically linked':
+        return []
+
+    for line in lines:
+        dep = _parse_line(line=line)
+        if dep is not None:
+            dependencies.append(dep)
+
+    # If unused flag is set, run ldd --unused to check for unused dependencies
     if unused:
-        proc_unused = subprocess.Popen(
-            ["/usr/bin/env", "ldd", "--unused",
-             path.as_posix()],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            universal_newlines=True,
-            env=env)
-
-        out_unused, err_unused = proc_unused.communicate()
-        # return code = 0 -> no unused dependencies,
-        # return code = 1 -> some unused dependencies
-        if proc_unused.returncode not in [0, 1]:
-            raise RuntimeError(
-                "Failed to ldd external libraries of {} with code {}:\nout:\n"
-                "{}\n\nerr:\n{}".format(path, proc.returncode, out_unused,
-                                        err_unused))
-
-        dependencies = _update_unused(
-            dependencies=dependencies, out_unused=out_unused)
+        cmd_unused = ['ldd', '--unused', str(path)]
+        try:
+            result_unused = subprocess.run(
+                cmd_unused,
+                capture_output=True,
+                text=True,
+                check=True,
+                env=env
+            )
+            out_unused = result_unused.stdout
+            dependencies = _update_unused(dependencies, out_unused)
+        except subprocess.CalledProcessError:
+            # If ldd --unused fails, just set all unused flags to None
+            for dep in dependencies:
+                dep.unused = None
 
     return dependencies
 
