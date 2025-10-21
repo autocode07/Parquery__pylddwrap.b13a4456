@@ -80,11 +80,13 @@ class Dependency:
 
         Can be converted to JSON and similar formats.
         """
-        return collections.OrderedDict([("soname", self.soname),
-                                        ("path", str(self.path)),
-                                        ("found", self.found),
-                                        ("mem_address", self.mem_address),
-                                        ("unused", self.unused)])
+        return collections.OrderedDict([
+            ("soname", self.soname),
+            ("path", str(self.path) if self.path is not None else None),
+            ("found", self.found),
+            ("mem_address", self.mem_address),
+            ("unused", self.unused)
+        ])
 
 
 _MEM_ADDRESS_RE = re.compile(r'^\s*\(([^)]*)\)\s*$')
