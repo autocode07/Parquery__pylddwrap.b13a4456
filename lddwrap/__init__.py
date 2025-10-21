@@ -326,7 +326,7 @@ def _sort_dependencies_in_place(deps: List[Dependency], sort_by: str) -> None:
     deps.sort(key=compute_key)
 
 
-def _output_verbose(deps: List[Dependency], stream: TextIO) -> None:
+def _output_verbose(deps: List[Dependency], stream: TextIO) ->None:
     """
     Output dependencies in verbose, human-readable format to the ``stream``.
 
@@ -334,18 +334,8 @@ def _output_verbose(deps: List[Dependency], stream: TextIO) -> None:
     :param stream: output stream
     :return:
     """
-    table = [["soname", "path", "found", "mem_address", "unused"]]
-
     for dep in deps:
-        table.append([
-            str(dep.soname),
-            str(dep.path),
-            str(dep.found),
-            str(dep.mem_address),
-            str(dep.unused)
-        ])
-
-    stream.write(_format_table(table))
+        stream.write(str(dep) + '\n')
 
 
 def _output_json(deps: List[Dependency], stream: TextIO) -> None:
